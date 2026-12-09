@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بنك أسئلة القضية الفلسطينية | منصة المراجعة التفاعلية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">🇵🇸</div>
+        <div>
+          <h1>بنك أسئلة القضية الفلسطينية</h1>
+          <p class="subtitle">الفصل الأول 2026/2027 • 317 سؤالاً تفاعلياً مصنفاً حسب النوع</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-toggle-map" class="btn btn-outline" type="button">
+          <span>خريطة الأسئلة</span>
+          <span id="map-badge" class="pill">1 / 317</span>
+        </button>
+        <button id="btn-finish-summary" class="btn btn-primary" type="button">
+          إنهاء ومراجعة الأخطاء
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- Filters & Controls Bar -->
+    <section class="controls-card" aria-label="تصفية الأسئلة">
+      <div class="filter-row">
+        <div class="filter-group">
+          <span class="filter-label">نوع السؤال:</span>
+          <div class="chip-group" id="type-filters">
+            <button class="chip active" data-type="all" type="button">الكل <span class="count" id="cnt-type-all">317</span></button>
+            <button class="chip" data-type="tf" type="button">صح أو خطأ <span class="count" id="cnt-type-tf">34</span></button>
+            <button class="chip" data-type="mcq" type="button">اختيار من متعدد <span class="count" id="cnt-type-mcq">177</span></button>
+            <button class="chip" data-type="fill" type="button">أكمل الفراغ <span class="count" id="cnt-type-fill">106</span></button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">القسم:</span>
+          <div class="chip-group" id="section-filters">
+            <button class="chip active" data-section="all" type="button">الكل</button>
+            <button class="chip" data-section="midterm" type="button">Midterm (131)</button>
+            <button class="chip" data-section="final" type="button">Final (186)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-row secondary-row">
+        <div class="stats-bar">
+          <span class="stat-item stat-answered">تمت الإجابة: <strong id="stat-answered">0</strong></span>
+          <span class="stat-item stat-correct">صحيح: <strong id="stat-correct">0</strong></span>
+          <span class="stat-item stat-wrong">خطأ: <strong id="stat-wrong">0</strong></span>
+          <button id="btn-filter-flagged" class="chip chip-flag" type="button" title="عرض الأسئلة المؤشر عليها للمراجعة فقط">
+            🚩 المؤشّر للمراجعة: <strong id="stat-flagged">0</strong>
+          </button>
+        </div>
+
+        <div class="utility-actions">
+          <button id="btn-shuffle" class="btn btn-ghost btn-sm" type="button" title="ترتيب عشوائي للأسئلة">
+            🔀 ترتيب عشوائي
+          </button>
+          <button id="btn-reset" class="btn btn-ghost btn-sm danger-text" type="button" title="مسح جميع الإجابات والبدء من جديد">
+            ↺ إعادة تعيين
+          </button>
+        </div>
+      </div>
+
+      <div class="progress-track" aria-hidden="true">
+        <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <!-- Quiz View -->
+    <section id="quiz-view" class="quiz-grid">
+      <article class="question-card" aria-live="polite">
+        <div class="q-meta">
+          <div class="q-badges">
+            <span id="q-section-badge" class="badge badge-section">Midterm</span>
+            <span id="q-type-badge" class="badge badge-type">صح أو خطأ</span>
+            <span id="q-source-badge" class="badge badge-source">عدة امتحانات</span>
+          </div>
+          <div class="q-actions-top">
+            <span id="q-auto-flag-pill" class="auto-flag-pill hidden">🚩 مؤشّر تلقائياً للمراجعة</span>
+            <button id="btn-flag" class="btn-flag" type="button" aria-pressed="false" title="تأشير السؤال للمراجعة">
+              <span id="flag-icon">⚑</span>
+              <span id="flag-text">تأشير للمراجعة</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="q-number-line">
+          <span>سؤال رقم <strong id="q-display-num">1</strong> من <strong id="q-total-num">317</strong></span>
+          <span class="q-orig-num" id="q-orig-num">(السؤال #1 في الملف)</span>
+        </div>
+
+        <h2 id="q-text" class="q-text">جاري تحميل السؤال...</h2>
+        <p id="q-multi-hint" class="multi-hint hidden">💡 هذا السؤال يحتمل أكثر من إجابة صحيحة — اختر جميع الإجابات الصحيحة ثم اضغط تحقق.</p>
+
+        <!-- Options container (for TF & MCQ) -->
+        <div id="options-container" class="options-list"></div>
+
+        <!-- Multi-select submit button -->
+        <div id="multi-submit-wrap" class="multi-submit-wrap hidden">
+          <button id="btn-submit-multi" class="btn btn-primary" type="button">تحقق من الإجابة</button>
+        </div>
+
+        <!-- Fill in the blank container -->
+        <div id="fill-container" class="fill-box hidden">
+          <label for="fill-input" class="fill-label">اكتب إجابتك هنا:</label>
+          <div class="fill-input-row">
+            <input id="fill-input" type="text" class="fill-input" placeholder="اكتب الإجابة..." autocomplete="off" />
+            <button id="btn-check-fill" class="btn btn-primary" type="button">تحقق</button>
+            <button id="btn-reveal-fill" class="btn btn-outline" type="button">إظهار الإجابة</button>
+          </div>
+        </div>
+
+        <!-- Feedback box -->
+        <div id="feedback-box" class="feedback-box hidden">
+          <div class="feedback-header">
+            <span id="feedback-icon"></span>
+            <strong id="feedback-title"></strong>
+          </div>
+          <div id="feedback-correct-answer" class="feedback-correct hidden"></div>
+          <div id="feedback-note" class="feedback-note hidden"></div>
+          <div id="feedback-override-wrap" class="feedback-override hidden">
+            <button id="btn-override-correct" class="btn btn-sm btn-outline" type="button">
+              ✓ إجابتي مطابقة بالمعنى (اعتبرها صحيحة)
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="q-nav">
+          <button id="btn-prev" class="btn btn-outline" type="button">→ السؤال السابق</button>
+          <div class="q-nav-center">
+            <span id="nav-position">1 / 317</span>
+          </div>
+          <button id="btn-next" class="btn btn-primary" type="button">السؤال التالي ←</button>
+        </div>
+      </article>
+
+      <!-- Side Question Navigator (Desktop) / Drawer (Mobile) -->
+      <aside id="question-map-panel" class="map-panel">
+        <div class="map-header">
+          <h3>التنقل بين الأسئلة</h3>
+          <button id="btn-close-map" class="btn-icon mobile-only" type="button" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="map-legend">
+          <span><i class="dot dot-current"></i> الحالي</span>
+          <span><i class="dot dot-correct"></i> صحيح</span>
+          <span><i class="dot dot-wrong"></i> خطأ/مؤشّر</span>
+          <span><i class="dot dot-unanswered"></i> لم يُجب</span>
+        </div>
+        <div id="question-map-grid" class="map-grid"></div>
+      </aside>
+    </section>
+
+    <!-- Summary & Review Screen -->
+    <section id="summary-view" class="summary-card hidden">
+      <div class="summary-header">
+        <h2>ملخص الأداء ومراجعة الأخطاء</h2>
+        <p id="summary-subtitle">إليك نتائجك التفصيلية والأسئلة التي تم تأشيرها للمراجعة.</p>
+      </div>
+
+      <div class="summary-stats-grid">
+        <div class="sum-box">
+          <span class="sum-val" id="sum-total">0</span>
+          <span class="sum-lbl">إجمالي الأسئلة</span>
+        </div>
+        <div class="sum-box sum-green">
+          <span class="sum-val" id="sum-correct">0</span>
+          <span class="sum-lbl">إجابات صحيحة</span>
+        </div>
+        <div class="sum-box sum-red">
+          <span class="sum-val" id="sum-wrong">0</span>
+          <span class="sum-lbl">إجابات خاطئة</span>
+        </div>
+        <div class="sum-box sum-amber">
+          <span class="sum-val" id="sum-flagged">0</span>
+          <span class="sum-lbl">مؤشّر للمراجعة</span>
+        </div>
+      </div>
+
+      <div class="summary-actions">
+        <button id="btn-review-flagged" class="btn btn-primary" type="button">
+          🚩 مراجعة الأسئلة الخاطئة والمؤشّر عليها (<span id="sum-review-count">0</span>)
+        </button>
+        <button id="btn-back-to-quiz" class="btn btn-outline" type="button">
+          العودة إلى الأسئلة
+        </button>
+      </div>
+
+      <div id="flagged-list-container" class="flagged-list"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>بنك أسئلة القضية الفلسطينية • إعداد اللجنة العلمية - نادي هندسة الحاسوب • يمكن مشاركة هذا الموقع مع جميع الطلاب</p>
+    </div>
+  </footer>
+
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
